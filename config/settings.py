@@ -33,12 +33,10 @@ if DEBUG:
     ALLOWED_HOSTS = ["*"]
     if not CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS = [
-     
+            "https://serverside-nciz.onrender.com",
             "https://clientside-ten.vercel.app",
             "http://localhost:3000",
             "http://127.0.0.1:3000",
-            "http://localhost:8000",
-            "http://127.0.0.1:8000",
            
         ]
     # Ensure local dev also trusts same-origin requests
@@ -48,14 +46,14 @@ if DEBUG:
 if not DEBUG:
     if not ALLOWED_HOSTS:
         ALLOWED_HOSTS = [
-         
+            ".onrender.com",
             "localhost",
             "127.0.0.1",
             "[::1]",
         ]
     if not CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS = [
-          
+            "https://serverside-nciz.onrender.com",
             "https://clientside-ten.vercel.app",
         ]
 INSTALLED_APPS = [
@@ -85,6 +83,7 @@ INSTALLED_APPS = [
 # Use custom user model
 AUTH_USER_MODEL = os.environ.get("AUTH_USER_MODEL", "users.CustomUser")
 
+# Use WhiteNoise to serve static files on Render
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -121,8 +120,7 @@ ASGI_APPLICATION = "config.asgi.application"
 
 import dj_database_url
 
-# Database configuration: Use environment variables for production (e.g., PostgreSQL)
-# Defaults to SQLite for local development if DATABASE_URL is not set.
+# Database: Use PostgreSQL on Render, fallback to SQLite locally
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
@@ -145,8 +143,22 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Ensure STATIC_ROOT exists during initialization
+if not STATIC_ROOT.exists():
+    try:
+        STATIC_ROOT.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
+
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Remove the manual insertion of WhiteNoiseMiddleware since it's already in MIDDLEWARE
+# try:
+#     if not DEBUG and STATIC_ROOT.exists():
+#         MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+# except Exception:
+#     pass
 
 # Media files
 MEDIA_URL = "/media/"
